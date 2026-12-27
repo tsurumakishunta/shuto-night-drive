@@ -1,0 +1,19 @@
+# Local settings
+.env
+.env.*
+*.local
+.vscode/
+.idea/
+
+# Dependencies and test output
+node_modules/
+coverage/
+dist/
+*.log
+*.tmp
+*.bak
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
