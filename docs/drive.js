@@ -51,7 +51,7 @@ const Drive = (() => {
   function point(t, x, y, z = 0) {
     return [t.p[0] + x * t.r[0] + z * t.f[0], t.p[1] + x * t.r[1] + y, t.p[2] + x * t.r[2] + z * t.f[2]];
   }
-  function camera(s, x, speed, lateral) {
+  function camera(s, x, speed, lateral, accel = 0) {
     s = wrap(s);
     const road = path(s),
       ahead = path(s + 10 + speed * 0.16);
@@ -60,7 +60,7 @@ const Drive = (() => {
     const eye = point(road, x, 1.285 + bump);
     const focus = point(ahead, x + lateral * 0.36, 1.285);
     let front = unit(sub(focus, eye));
-    front = unit(add(front, mul(up, -0.031)));
+    front = unit(add(front, mul(up, -0.031 + accel * 0.0012)));
     const roll = road.r[1] * 0.7 + road.curvature * speed * speed * 0.0027 - lateral * 0.006;
     const right = unit(add(unit(cross(front, up)), mul(up, roll)));
     return { eye, front, right, top: cross(right, front), s, x, bank: road.r[1] };
@@ -93,10 +93,15 @@ const Drive = (() => {
 
 function makeDrive(frame, facades) {
   const surface = $('#roadView'),
+    slider = $('#cruise'),
+    kmh = $('#kmh'),
     section = $('#district');
-  const speedKmh = 170;
-  const speed = speedKmh / 3.6;
-  $('#kmh').textContent = String(speedKmh);
+  const minKmh = Number(slider.min),
+    maxKmh = Number(slider.max);
+  let target = minKmh,
+    speed = target / 3.6,
+    accel = 0;
+  slider.value = kmh.textContent = String(target);
   const controls = new Set();
   let renderer = driveRenderer(surface, facades);
   function onLost(e) {
@@ -126,8 +131,23 @@ function makeDrive(frame, facades) {
   }
   const events = ['pointermove', 'pointerdown', 'keydown', 'focusin'];
   events.forEach((e) => window.addEventListener(e, show, { passive: true }));
+  function setTarget(value) {
+    target = clamp(value, minKmh, maxKmh);
+    const rounded = String(Math.round(target));
+    if (slider.value !== rounded) slider.value = rounded;
+  }
+  slider.oninput = () => {
+    setTarget(Number(slider.value));
+    show();
+  };
   const held = (a, b) => controls.has(a) || controls.has(b);
+  const pedal = () => +held('arrowup', 'w') - held('arrowdown', 's');
   function step(dt) {
+    // 設定した巡航速度まで徐々に加減速し、実際の速度で走行距離を積分する。
+    const before = speed;
+    speed += clamp(target / 3.6 - speed, -7.7 * dt, 4.2 * dt);
+    accel = lerp(accel, (speed - before) / dt, 1 - Math.exp(-dt * 4));
+    s = Drive.wrap(s + (before + speed) * 0.5 * dt);
     const turn = +held('arrowright', 'd') - held('arrowleft', 'a');
     if (turn) aim = clamp(aim + turn * dt * 2.65, -2.67, 2.67);
     // 自動でカーブを追従しながら、運転者の操舵分だけ道路の法線方向へ進む。
@@ -137,11 +157,11 @@ function makeDrive(frame, facades) {
   }
   function draw(t, dt) {
     if (!renderer) return;
-    idle += dt;
-    viewport.classList.toggle('cruising', idle > 3.8 && !paused && !drag);
-    // 距離は経過時間から直接求め、細かい積分は左右の操舵だけに使う。
-    s = Drive.wrap(s + speed * dt);
-    dt = Math.min(dt, 0.25);
+    const changingSpeed = Math.abs(speed * 3.6 - target) > 0.01;
+    idle = changingSpeed || drag || controls.size ? 0 : idle + dt;
+    viewport.classList.toggle('cruising', idle > 3.8 && !paused);
+    const input = pedal();
+    if (input) setTarget(target + dt * (input > 0 ? 15 : -27));
     while (dt > 0) {
       const part = Math.min(dt, 1 / 120);
       step(part);
@@ -160,7 +180,9 @@ function makeDrive(frame, facades) {
                 ? '銀座方面'
                 : '芝公園方面';
     if (section.textContent !== district) section.textContent = district;
-    renderer.draw(Drive.camera(s, x, speed, lateral));
+    const current = String(Math.round(speed * 3.6));
+    if (kmh.textContent !== current) kmh.textContent = current;
+    renderer.draw(Drive.camera(s, x, speed, lateral, accel));
   }
   return {
     draw,
@@ -168,27 +190,33 @@ function makeDrive(frame, facades) {
       renderer?.resize(frame.width, frame.height, frame.pixel);
     },
     down(p) {
-      drag = { x: p.x, aim };
+      drag = { x: p.x, y: p.y, aim, target };
       show();
     },
     drag(p) {
       if (!drag) return;
       aim = clamp(drag.aim + ((p.x - drag.x) * 8) / Math.min(frame.width, frame.height * 1.55), -2.67, 2.67);
+      const dy = (drag.y - p.y) / frame.height;
+      setTarget(Math.round(drag.target + dy * 2 * (maxKmh - minKmh)));
     },
     up() {
       drag = null;
     },
     key(k, on) {
-      if (!['arrowleft', 'arrowright', 'a', 'd'].includes(k)) return;
+      if (!['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 's', 'a', 'd'].includes(k)) return;
+      const before = pedal();
       if (on) controls.add(k);
       else controls.delete(k);
+      if (before !== pedal()) setTarget(Math.round(target) + (on ? pedal() : 0));
       return true;
     },
     clearKeys() {
       controls.clear();
+      setTarget(Math.round(target));
     },
     dispose() {
       events.forEach((e) => window.removeEventListener(e, show));
+      slider.oninput = null;
       surface.hidden = true;
       show();
       surface.removeEventListener('webglcontextlost', onLost);

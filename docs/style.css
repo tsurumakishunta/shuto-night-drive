@@ -50,8 +50,8 @@ canvas:active {
 .cruising .chrome:not(:has(:focus-visible)) {
   opacity: 0;
 }
-.cruising .chrome:not(:has(:focus-visible)) button,
-.clean button {
+.cruising .chrome:not(:has(:focus-visible)) :is(button, input),
+.clean .chrome :is(button, input) {
   pointer-events: none;
 }
 header,
@@ -101,7 +101,8 @@ button {
   touch-action: manipulation;
   pointer-events: auto;
 }
-button:focus-visible {
+button:focus-visible,
+input:focus-visible {
   outline: 2px solid white;
 }
 button:hover {
@@ -137,8 +138,20 @@ footer {
 .readout {
   gap: clamp(14px, 2vw, 30px);
   font-size: clamp(13px, 0.98vw, 17px);
+  white-space: nowrap;
+}
+input[type='range'] {
+  width: clamp(82px, 14vw, 180px);
+  height: 40px;
+  margin: 0;
+  pointer-events: auto;
+  accent-color: #fffdf6;
+  cursor: pointer;
+  touch-action: none;
 }
 .velocity {
+  min-width: 82px;
+  text-align: right;
   font:
     italic 13px Georgia,
     serif;
@@ -158,13 +171,13 @@ noscript {
   text-align: center;
   background: #060b16;
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   header {
     padding-top: max(1.8vh, env(safe-area-inset-top));
   }
   footer {
     flex-direction: column-reverse;
-    gap: 8px;
+    gap: 2px;
     padding-bottom: max(18px, env(safe-area-inset-bottom));
   }
   #hint {
@@ -177,6 +190,9 @@ noscript {
   #kmh {
     font-size: 21px;
   }
+  input[type='range'] {
+    width: clamp(82px, 100vw - 250px, 150px);
+  }
   button {
     width: 44px;
   }
@@ -188,6 +204,14 @@ noscript {
   footer {
     flex-direction: row;
     padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  @media (max-width: 660px) {
+    #hint {
+      display: none;
+    }
+    footer {
+      justify-content: center;
+    }
   }
 }
 @media (prefers-reduced-motion: reduce) {

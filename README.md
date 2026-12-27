@@ -9,7 +9,7 @@
 ## 走行体験
 
 - 首都高をイメージした、全長4,608 mの架空の環状線です。実際の道路や出口の配置とは異なります。
-- **170 km/h 固定**で自動走行します。1周は約1分38秒。周回時も同じ速度と車線位置を保ちます。
+- **100〜170 km/h**で自動走行します。初速は100 km/h。1周は100 km/hで約2分46秒、170 km/hで約1分38秒です。周回時も速度と車線位置を保ちます。
 - 視点は運転席の高さ。自分の車体もほかの車も映りません。音声はありません。
 
 ![ビル街と立体交差、東京湾大橋への進入と通過](images/drive-views.jpg)
@@ -19,11 +19,12 @@
 | 操作 | 方法 |
 | --- | --- |
 | 左右の位置を変える | 左右にドラッグ、← / → または A / D |
+| 巡航速度を変える | 上下にドラッグ、↑ / ↓、W / S または画面下のスライダー |
 | 一時停止・再開 | 再生ボタンまたは Space |
 | 案内を隠す・戻す | 目のボタンまたは H。隠したあと画面をタップしても戻ります |
 | 全画面の切り替え | 全画面ボタンまたは F。対応ブラウザのみ |
 
-カーブには自動で沿います。操作を止めると約4秒で案内が消え、マウス移動やタップで再表示します。端末で「視差効果を減らす」などを設定している場合は一時停止状態で開きます。
+手を離すと設定した速度まで滑らかに加減速し、そのまま巡航します。カーブには自動で沿います。巡航中に操作を止めると約4秒で案内が消え、マウス移動やタップで再表示します。端末で「視差効果を減らす」などを設定している場合は一時停止状態で開きます。
 
 ## 動作環境とローカル実行
 
@@ -52,7 +53,7 @@ Tokyo after the rain. Follow the reflections of streetlights along the elevated 
 ### The drive
 
 - The 4,608 m circuit is a fictional route inspired by Tokyo’s Shuto Expressway. Road layouts and exits differ from the real network.
-- The drive starts and stays at **170 km/h**. Each lap takes about 1 minute 38 seconds. Speed and lane position carry over into the next lap.
+- Set a cruising speed of **100–170 km/h**. The drive starts at 100 km/h. A lap takes about 2 minutes 46 seconds at 100 km/h or 1 minute 38 seconds at 170 km/h. Speed and lane position carry over into the next lap.
 - The camera sits at driver eye level. There is no visible vehicle body, other traffic or audio.
 
 ![City blocks, elevated crossings and both approaches to the bay bridge](images/drive-views.jpg)
@@ -62,11 +63,12 @@ Tokyo after the rain. Follow the reflections of streetlights along the elevated 
 | Action | Input |
 | --- | --- |
 | Steer across lanes | Drag horizontally, use ← / → or A / D |
+| Set cruising speed | Drag vertically, use ↑ / ↓ or W / S, or move the slider at the bottom |
 | Pause or resume | Playback button or Space |
 | Hide or restore controls | Eye button or H. Tap the scene to restore hidden controls |
 | Toggle fullscreen | Fullscreen button or F in supported browsers |
 
-The camera follows bends automatically. Controls fade after about four seconds of inactivity. Move the pointer or tap to see them again. The drive opens paused if your device requests reduced motion.
+The drive eases into the selected speed and holds it after you release the controls. The camera follows bends automatically. Once at cruising speed, controls fade after about four seconds of inactivity. Move the pointer or tap to see them again. The drive opens paused if your device requests reduced motion.
 
 ### Requirements and local setup
 

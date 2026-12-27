@@ -99,13 +99,13 @@ canvas.addEventListener('pointerdown', (e) => {
   scene.down(startPoint);
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (e.pointerId === pointer) scene.drag({ x: e.clientX });
+  if (e.pointerId === pointer) scene.drag({ x: e.clientX, y: e.clientY });
 });
 canvas.addEventListener('pointerup', (e) => {
   if (e.pointerId !== pointer) return;
   const tap = Math.hypot(e.clientX - startPoint.x, e.clientY - startPoint.y) < 7;
   if (tap && viewport.classList.contains('clean')) hideUI();
-  else scene.drag({ x: e.clientX });
+  else scene.drag({ x: e.clientX, y: e.clientY });
   release();
 });
 canvas.addEventListener('lostpointercapture', (e) => {
@@ -134,6 +134,7 @@ $('#hide').onclick = hideUI;
 $('#play').onclick = togglePause;
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.target.tagName === 'INPUT' && e.key.startsWith('Arrow')) return;
   const key = e.key.toLowerCase();
   if (key === 'h' || (key === 'escape' && viewport.classList.contains('clean'))) hideUI();
   else if (key === 'f') $('#full').click();

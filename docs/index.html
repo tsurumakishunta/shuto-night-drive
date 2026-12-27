@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#060b16" />
     <meta
       name="description"
-      content="雨上がりの夜、都心の高架から湾岸へ。首都高をイメージした架空の環状線を、時速170kmの一人称視点で走り続けるWebGL作品です。"
+      content="雨上がりの夜、都心の高架から湾岸へ。首都高をイメージした架空の環状線を、時速100〜170kmで走り続ける一人称視点のWebGL作品です。"
     />
     <title>夜の首都高 ｜ Shuto Night Drive</title>
     <link
@@ -44,9 +44,10 @@
           </div>
         </header>
         <footer>
-          <p id="hint">定速で自動走行　左右にドラッグで操舵</p>
+          <p id="hint">自動走行　左右にドラッグで操舵　上下で加減速</p>
           <div class="readout">
             <span id="district"></span>
+            <input id="cruise" type="range" min="100" max="170" value="100" aria-label="巡航速度（km/h）" />
             <span class="velocity"><b id="kmh"></b> km/h</span>
           </div>
         </footer>
