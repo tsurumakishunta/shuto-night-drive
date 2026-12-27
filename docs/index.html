@@ -8,19 +8,23 @@
       name="description"
       content="雨上がりの夜、都心の高架から湾岸へ。首都高をイメージした架空の環状線を、時速100〜170kmで走り続ける一人称視点のWebGL作品です。"
     />
-    <title>夜の首都高 ｜ Shuto Night Drive</title>
+    <title>ORBIT IGNITION</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23060b16'/%3E%3Cpath d='M4 28L14 10M28 28L18 10' stroke='%23ffb966' stroke-width='2'/%3E%3Cpath d='M16 14v3m0 4v6' stroke='white' stroke-width='2'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-96 -96 192 192'%3E%3Crect x='-96' y='-96' width='192' height='192' rx='44' fill='%23060b16'/%3E%3Ccircle r='55' fill='none' stroke='%23f4fcff' stroke-width='15'/%3E%3Cpath d='M-72 29C-146 99 17 7 73-33Q101-52 79-50' fill='none' stroke='%2369dbfa' stroke-width='9'/%3E%3Cpath d='M-37 24L-5 0L11-37L10-8L51-20L9 4L-4 39L-6 11Z' fill='%236ef7ff'/%3E%3Ccircle cx='61' cy='-30' r='12' fill='%23beffff'/%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=perigee" />
   </head>
   <body>
     <main id="screen">
-      <canvas id="roadView" aria-label="夜の首都高を走る一人称映像" aria-describedby="hint"></canvas>
+      <canvas
+        id="roadView"
+        aria-label="ORBIT IGNITION　首都高をイメージした夜のドライブ"
+        aria-describedby="hint"
+      ></canvas>
       <div class="chrome">
         <header>
-          <h1>夜の首都高</h1>
+          <h1><img src="assets/orbit-ignition.svg" alt="ORBIT IGNITION" /></h1>
           <div class="tools">
             <button id="play" type="button" title="一時停止（Space）" aria-label="一時停止">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playPath" d="M8 5V19M16 5V19" /></svg>
@@ -44,9 +48,9 @@
           </div>
         </header>
         <footer>
-          <p id="hint">自動走行　左右にドラッグで操舵　上下で加減速</p>
+          <p id="hint">左右にドラッグで操舵　上下で速度を指定</p>
           <div class="readout">
-            <span id="district"></span>
+            <button type="button" id="autoCruise" aria-label="自動加減速" aria-pressed="true">AUTO</button>
             <input id="cruise" type="range" min="100" max="170" value="100" aria-label="巡航速度（km/h）" />
             <span class="velocity"><b id="kmh"></b> km/h</span>
           </div>
@@ -60,7 +64,7 @@
     <script src="drive-city.js"></script>
     <script src="drive-world.js"></script>
     <script src="drive-renderer.js"></script>
-    <script src="drive.js"></script>
+    <script src="drive.js?v=perigee"></script>
     <script src="main.js"></script>
   </body>
 </html>

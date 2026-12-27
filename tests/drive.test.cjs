@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const read = (file) => readFileSync(path.join(__dirname, '../docs', file), 'utf8');
 
 // 描画の代わりにカメラ位置を記録し、実際の入力処理とフレーム更新を検査する。
-async function simulate() {
+async function simulate(seed = 101) {
   const handlers = {};
   const elements = new Map();
   const events = {
@@ -21,7 +21,9 @@ async function simulate() {
       elements.set(name, {
         ...events,
         classList: { toggle() {}, remove() {}, contains: () => false },
-        setAttribute() {},
+        setAttribute(key, value) {
+          this[key] = value;
+        },
         setPointerCapture() {},
         getBoundingClientRect: () => ({ width: 1280, height: 720 }),
       });
@@ -69,6 +71,10 @@ async function simulate() {
       },
     }),
   });
+  vm.runInContext(
+    `let seed=${seed};Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);`,
+    context
+  );
   for (const file of ['drive.js', 'main.js']) vm.runInContext(read(file), context, { filename: file });
   await new Promise((resolve) => setImmediate(resolve));
   function fire(type, props) {
@@ -83,6 +89,7 @@ async function simulate() {
     },
     fire,
     slider,
+    auto: element('#autoCruise'),
     classes,
     kmh: () => Number(element('#kmh').textContent),
     document,
@@ -95,50 +102,79 @@ function checkDistance(camera, seconds, kmh = 100, start = 0) {
   assert.ok(Math.abs(camera.s - d) < 1e-6, `expected ${d} m, got ${camera.s} m`);
 }
 
-test('start at 100 km/h and hold the slider speed through two laps', async () => {
-  const { frame, slider, kmh } = await simulate();
-  frame(0);
+test('speed varies over two laps, with continuous distance, gentle changes and no control flicker', async () => {
+  const { frame, slider, kmh, classes, auto } = await simulate();
+  let prev = frame(0),
+    laps = 0,
+    maximum = 0,
+    previousSpeed = 100,
+    fast,
+    slowed = false;
+  assert.equal(auto['aria-pressed'], 'true');
   assert.equal(kmh(), 100);
-  checkDistance(frame(300), 0.3);
-  slider.value = '170';
-  slider.oninput();
-  frame(1300);
-  assert.ok(kmh() > 100 && kmh() < 170);
-  let prev = frame(5300),
-    laps = 0;
-  const start = prev.s;
-  for (let i = 1; i <= 12600; i++) {
-    const cam = frame(5300 + (i * 1000) / 60);
-    assert.equal(kmh(), 170);
-    checkDistance(cam, i / 60, 170, start);
+  for (let i = 1; i <= 18000; i++) {
+    const cam = frame((i * 1000) / 60);
     if (cam.s < prev.s) laps++;
-    assert.ok(Math.hypot(...cam.eye.map((v, j) => v - prev.eye[j])) < 1);
+    const speed = (cam.s - prev.s + (cam.s < prev.s ? 4608 : 0)) * 60 * 3.6;
+    assert.ok(speed >= 99.99999 && speed <= 170.00001);
+    assert.ok(Math.abs(speed - previousSpeed) * 60 <= 4.001);
+    assert.ok(Math.abs(speed - kmh()) < 0.54);
+    assert.equal(slider.value, String(kmh()));
+    if (speed > 144) fast = true;
+    if (fast && speed < 130) slowed = true;
+    if (i > 245) assert.ok(classes.has('cruising'));
+    maximum = Math.max(maximum, speed);
+    previousSpeed = speed;
     prev = cam;
   }
-  assert.equal(laps, 2);
-  slider.value = '133';
-  slider.oninput();
-  const mid = frame(217300);
-  assert.equal(kmh(), 133);
-  checkDistance(frame(219300), 2, 133, mid.s);
+  assert.ok(laps >= 2 && maximum > 150 && slowed);
 });
 
-test('the speed readout stays visible until the target is reached', async () => {
-  const { frame, slider, classes, kmh } = await simulate();
+test('different trips have different speed profiles independent of the frame rate', async () => {
+  const a = await simulate(8),
+    b = await simulate(8),
+    c = await simulate(94);
+  a.frame(0);
+  b.frame(0);
+  c.frame(0);
+  for (let i = 1; i < 600; i++) a.frame((i * 1000) / 30);
+  const end = a.frame(20000);
+  assert.ok(Math.abs(end.s - b.frame(20000).s) < 0.001);
+  assert.ok(Math.abs(end.s - c.frame(20000).s) > 1);
+});
+
+test('manual speed changes are smooth, hold through a loop and AUTO resumes from that speed', async () => {
+  const { frame, slider, auto, kmh, classes } = await simulate();
   frame(0);
   slider.value = '170';
   slider.oninput();
-  for (let ms = 100; ms <= 5000; ms += 100) {
+  assert.equal(auto['aria-pressed'], 'false');
+  for (let ms = 100; ms <= 18000; ms += 100) {
     frame(ms);
     assert.ok(!classes.has('cruising'));
   }
+  const top = frame(40000);
   assert.equal(kmh(), 170);
-  frame(9000);
-  assert.ok(classes.has('cruising'));
+  checkDistance(frame(140000), 100, 170, top.s);
+  slider.value = '100';
+  slider.oninput();
+  frame(141000);
+  assert.ok(kmh() >= 166);
+  frame(170000);
+  assert.equal(kmh(), 100);
+  auto.onclick();
+  assert.equal(auto['aria-pressed'], 'true');
+  frame(180000);
+  assert.ok(kmh() > 110);
+  auto.onclick();
+  assert.equal(auto['aria-pressed'], 'false');
+  const chosen = Number(slider.value);
+  frame(200000);
+  assert.equal(kmh(), chosen);
 });
 
-test('drag up and down to both speed limits without losing steering', async () => {
-  const { frame, fire, slider, kmh } = await simulate();
+test('steering preserves AUTO while deliberate vertical drags take control', async () => {
+  const { frame, fire, slider, auto, kmh } = await simulate();
   const initial = frame(0);
   function drag(x, y, toX, toY) {
     const pointer = { isPrimary: true, pointerId: 1, button: 0, clientX: x, clientY: y };
@@ -146,21 +182,22 @@ test('drag up and down to both speed limits without losing steering', async () =
     fire('pointermove', { ...pointer, clientX: toX, clientY: toY });
     fire('pointerup', { ...pointer, clientX: toX, clientY: toY });
   }
+  drag(300, 250, 900, 278);
+  assert.ok(frame(3000).x > initial.x);
+  assert.equal(auto['aria-pressed'], 'true');
   drag(300, 700, 300, 10);
   assert.equal(slider.value, '170');
-  assert.equal(frame(5000).x, initial.x);
+  assert.equal(auto['aria-pressed'], 'false');
+  frame(30000);
   assert.equal(kmh(), 170);
-  drag(300, 250, 900, 250);
-  assert.ok(frame(7000).x > initial.x);
-  assert.equal(slider.value, '170');
   drag(300, 10, 300, 700);
   assert.equal(slider.value, '100');
-  frame(10000);
+  frame(60000);
   assert.equal(kmh(), 100);
 });
 
-test('both sets of speed keys respect the limits and hold the selected speed', async () => {
-  const { frame, fire, slider, kmh } = await simulate();
+test('both sets of speed keys respect the limits and disengage AUTO', async () => {
+  const { frame, fire, slider, auto, kmh } = await simulate();
   let ms = 0;
   frame(ms);
   for (const [key, expected] of [
@@ -172,39 +209,30 @@ test('both sets of speed keys respect the limits and hold the selected speed', a
     fire('keydown', { key });
     for (let i = 0; i < 120; i++) frame((ms += 50));
     fire('keyup', { key });
+    assert.equal(auto['aria-pressed'], 'false');
     assert.equal(Number(slider.value), expected);
-    const start = frame((ms += 1000)).s;
+    frame((ms += 24000));
     assert.equal(kmh(), expected);
-    checkDistance(frame((ms += 1000)), 1, expected, start);
   }
-  fire('keydown', { key: 'ArrowUp' });
-  fire('keyup', { key: 'ArrowUp' });
-  frame(ms + 500);
-  assert.equal(kmh(), 101);
 });
 
-test('resuming from pause or a hidden tab never jumps forward', async () => {
-  const { frame, pause, fire, document, slider, kmh } = await simulate();
+test('pause and hidden tabs do not reset the random cruise', async () => {
+  const { frame, pause, fire, document, kmh, auto } = await simulate();
   frame(0);
-  checkDistance(frame(100), 0.1);
+  const before = frame(10000),
+    speed = kmh();
   pause();
-  checkDistance(frame(2000), 0.1);
+  frame(17000);
   pause();
-  checkDistance(frame(3000), 0.1);
-  checkDistance(frame(3100), 0.2);
+  assert.equal(frame(18000).s, before.s);
   document.hidden = true;
   fire('visibilitychange');
   document.hidden = false;
   fire('visibilitychange');
-  checkDistance(frame(12500), 0.2);
-  checkDistance(frame(12600), 0.3);
-  slider.value = '150';
-  slider.oninput();
-  const before = frame(17000);
-  pause();
-  frame(19000);
-  pause();
-  assert.equal(frame(20000).s, before.s);
-  checkDistance(frame(21000), 1, 150, before.s);
-  assert.equal(kmh(), 150);
+  assert.equal(frame(31000).s, before.s);
+  assert.equal(kmh(), speed);
+  assert.equal(auto['aria-pressed'], 'true');
+  const reference = await simulate();
+  reference.frame(0);
+  assert.ok(Math.abs(frame(32000).s - reference.frame(11000).s) < 1e-6);
 });

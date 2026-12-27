@@ -76,14 +76,14 @@ header {
   padding-bottom: 7vh;
   background: linear-gradient(#040917a6, transparent);
 }
-h1,
-#district {
-  font-family: 'Yu Mincho', 'Hiragino Mincho ProN', serif;
-  letter-spacing: 0.16em;
-}
 h1 {
-  font-size: clamp(16px, 1.36vw, 26px);
   margin: 0;
+  width: min(47vw, clamp(206px, 17vw, 340px));
+}
+h1 img {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 1px 4px #030616b3);
 }
 .tools {
   margin-right: -10px;
@@ -137,8 +137,30 @@ footer {
 }
 .readout {
   gap: clamp(14px, 2vw, 30px);
-  font-size: clamp(13px, 0.98vw, 17px);
   white-space: nowrap;
+}
+#autoCruise {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: 0.13em;
+  font:
+    700 11px/1 Arial,
+    sans-serif;
+  color: #e6e8ef;
+}
+#autoCruise::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+#autoCruise[aria-pressed='true']::before {
+  background: #ff7845;
+  border-color: #ffc094;
+  box-shadow: 0 0 8px #ff653bad;
 }
 input[type='range'] {
   width: clamp(82px, 14vw, 180px);
@@ -191,7 +213,7 @@ noscript {
     font-size: 21px;
   }
   input[type='range'] {
-    width: clamp(82px, 100vw - 250px, 150px);
+    width: clamp(80px, 100vw - 220px, 150px);
   }
   button {
     width: 44px;

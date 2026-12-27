@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 194" width="1340" height="194" role="img" aria-label="ORBIT IGNITION">
+<title>ORBIT IGNITION · PERIGEE</title>
+<defs>
+  <linearGradient id="ice" gradientUnits="userSpaceOnUse" x1="0" x2="668"><stop stop-color="#dafcff"/><stop offset="1" stop-color="#52dafa"/></linearGradient>
+</defs>
+<g transform="translate(100 97)" fill="none" stroke="#69dbfa">
+  <ellipse rx="68" ry="68" stroke-width="3.5" opacity=".67"/>
+  <circle r="48" stroke="#f4fcff" stroke-width="13"/>
+  <path d="M-72 29C-146 99 17 7 73-33Q101-52 79-50" stroke-width="5"/>
+  <path d="M-37 24L-5 0L11-37L10-8L51-20L9 4L-4 39L-6 11Z" fill="#6ef7ff" stroke="none"/>
+  <circle cx="61" cy="-30" r="9" fill="#beffff" stroke="none"/>
+</g>
+<g transform="translate(197 57)" stroke-width="13" stroke="#f3fcff" stroke-linejoin="round" stroke-linecap="round" fill="none">
+<path transform="translate(0 0)" d="M0 80V0H63C97 0 97 44 63 44H20M51 44L91 80"/>
+<path transform="translate(122 0)" d="M0 80V0H62C91 0 91 38 62 38H20M62 38C98 38 98 80 62 80H0"/>
+<path transform="translate(242 0)" d="M0 0V80"/>
+<path transform="translate(274 0)" d="M0 0H92M46 0V80"/>
+</g>
+<g transform="translate(648 57)" stroke-width="8" stroke="url(#ice)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+<path transform="translate(0 0)" d="M0 0V80"/>
+<path transform="translate(31 0)" d="M89 0H35C13 0 0 17 0 40S13 80 35 80H93V41H49"/>
+<path transform="translate(154 0)" d="M0 80V0L86 80V0"/>
+<path transform="translate(270 0)" d="M0 0V80"/>
+<path transform="translate(301 0)" d="M0 0H92M46 0V80"/>
+<path transform="translate(423 0)" d="M0 0V80"/>
+<path transform="translate(454 0)" d="M35 0H63C85 0 98 17 98 40S85 80 63 80H35C13 80 0 63 0 40S13 0 35 0Z"/>
+<path transform="translate(582 0)" d="M0 80V0L86 80V0"/>
+</g>
+</svg>

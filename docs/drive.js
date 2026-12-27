@@ -91,17 +91,70 @@ const Drive = (() => {
   };
 })();
 
+// 指令値と実速度を km/h で管理する。車線操作や周回では速度計画をリセットしない。
+function cruiseSpeed(min, max, random = Math.random) {
+  let kmh = min,
+    filtered = min,
+    ramp = min,
+    target = min;
+  let automatic = true,
+    hold = 0,
+    rate = 4;
+
+  function plan() {
+    // 高速側と低速側を交互に選び、ときどき範囲の端まで走る。
+    const offset = random() < 0.15 ? 0 : Math.round(random() * (max - min) * 0.38);
+    target = kmh < (min + max) / 2 ? max - offset : min + offset;
+    rate = 2.8 + random() * 1.2;
+    hold = 1.5 + random() * 3;
+  }
+  plan();
+
+  return {
+    get automatic() {
+      return automatic;
+    },
+    get setting() {
+      return automatic ? kmh : target;
+    },
+    get kmh() {
+      return kmh;
+    },
+    manual(value) {
+      automatic = false;
+      target = clamp(value, min, max);
+      rate = 4;
+    },
+    resume() {
+      automatic = true;
+      plan();
+    },
+    step(dt) {
+      if (automatic && Math.abs(kmh - target) < 0.25) {
+        hold -= dt;
+        if (hold <= 0) plan();
+      }
+      // 1秒あたり最大4 km/h。2段の平滑化で加速の入りと抜けも連続にする。
+      ramp += clamp(target - ramp, -rate * dt, rate * dt);
+      const blend = -Math.expm1(-dt / 0.8);
+      filtered = lerp(filtered, ramp, blend);
+      kmh = lerp(kmh, filtered, blend);
+      return kmh / 3.6;
+    },
+  };
+}
+
 function makeDrive(frame, facades) {
   const surface = $('#roadView'),
     slider = $('#cruise'),
-    kmh = $('#kmh'),
-    section = $('#district');
+    auto = $('#autoCruise'),
+    kmh = $('#kmh');
   const minKmh = Number(slider.min),
     maxKmh = Number(slider.max);
-  let target = minKmh,
-    speed = target / 3.6,
+  const cruise = cruiseSpeed(minKmh, maxKmh);
+  let speed = cruise.kmh / 3.6,
     accel = 0;
-  slider.value = kmh.textContent = String(target);
+  slider.value = kmh.textContent = String(cruise.kmh);
   const controls = new Set();
   let renderer = driveRenderer(surface, facades);
   function onLost(e) {
@@ -131,11 +184,28 @@ function makeDrive(frame, facades) {
   }
   const events = ['pointermove', 'pointerdown', 'keydown', 'focusin'];
   events.forEach((e) => window.addEventListener(e, show, { passive: true }));
-  function setTarget(value) {
-    target = clamp(value, minKmh, maxKmh);
-    const rounded = String(Math.round(target));
+  function syncSlider() {
+    const rounded = String(Math.round(cruise.setting));
     if (slider.value !== rounded) slider.value = rounded;
   }
+  function syncMode() {
+    auto.setAttribute('aria-pressed', String(cruise.automatic));
+    auto.title = cruise.automatic ? '今の速度で巡航' : '自動で加減速する';
+    syncSlider();
+  }
+  function setTarget(value) {
+    const wasAuto = cruise.automatic;
+    cruise.manual(value);
+    if (wasAuto) syncMode();
+    else syncSlider();
+  }
+  syncMode();
+  auto.onclick = () => {
+    if (cruise.automatic) cruise.manual(Math.round(cruise.kmh));
+    else cruise.resume();
+    syncMode();
+    show();
+  };
   slider.oninput = () => {
     setTarget(Number(slider.value));
     show();
@@ -145,7 +215,7 @@ function makeDrive(frame, facades) {
   function step(dt) {
     // 設定した巡航速度まで徐々に加減速し、実際の速度で走行距離を積分する。
     const before = speed;
-    speed += clamp(target / 3.6 - speed, -7.7 * dt, 4.2 * dt);
+    speed = cruise.step(dt);
     accel = lerp(accel, (speed - before) / dt, 1 - Math.exp(-dt * 4));
     s = Drive.wrap(s + (before + speed) * 0.5 * dt);
     const turn = +held('arrowright', 'd') - held('arrowleft', 'a');
@@ -157,30 +227,18 @@ function makeDrive(frame, facades) {
   }
   function draw(t, dt) {
     if (!renderer) return;
-    const changingSpeed = Math.abs(speed * 3.6 - target) > 0.01;
+    const changingSpeed = !cruise.automatic && Math.abs(cruise.kmh - cruise.setting) > 0.5;
     idle = changingSpeed || drag || controls.size ? 0 : idle + dt;
     viewport.classList.toggle('cruising', idle > 3.8 && !paused);
     const input = pedal();
-    if (input) setTarget(target + dt * (input > 0 ? 15 : -27));
+    if (input) setTarget(cruise.setting + dt * (input > 0 ? 15 : -27));
     while (dt > 0) {
       const part = Math.min(dt, 1 / 120);
       step(part);
       dt -= part;
     }
-    const district =
-      s < 736
-        ? '都心環状線'
-        : s < 1536
-          ? '汐留高架'
-          : s < Drive.tunnelStart - Drive.hood
-            ? '東京湾岸'
-            : s < Drive.tunnelEnd + Drive.hood
-              ? '湾岸トンネル'
-              : s < 3800
-                ? '銀座方面'
-                : '芝公園方面';
-    if (section.textContent !== district) section.textContent = district;
-    const current = String(Math.round(speed * 3.6));
+    if (cruise.automatic) syncSlider();
+    const current = String(Math.round(cruise.kmh));
     if (kmh.textContent !== current) kmh.textContent = current;
     renderer.draw(Drive.camera(s, x, speed, lateral, accel));
   }
@@ -190,14 +248,16 @@ function makeDrive(frame, facades) {
       renderer?.resize(frame.width, frame.height, frame.pixel);
     },
     down(p) {
-      drag = { x: p.x, y: p.y, aim, target };
+      drag = { x: p.x, y: p.y, aim, target: cruise.setting, vertical: false };
       show();
     },
     drag(p) {
       if (!drag) return;
       aim = clamp(drag.aim + ((p.x - drag.x) * 8) / Math.min(frame.width, frame.height * 1.55), -2.67, 2.67);
-      const dy = (drag.y - p.y) / frame.height;
-      setTarget(Math.round(drag.target + dy * 2 * (maxKmh - minKmh)));
+      const dy = drag.y - p.y;
+      // 左右の操舵中の小さな縦ぶれで自動巡航を解除しない。
+      if (Math.abs(dy) > Math.max(8, Math.abs(p.x - drag.x) * 0.35)) drag.vertical = true;
+      if (drag.vertical) setTarget(Math.round(drag.target + (dy / frame.height) * 2 * (maxKmh - minKmh)));
     },
     up() {
       drag = null;
@@ -207,16 +267,17 @@ function makeDrive(frame, facades) {
       const before = pedal();
       if (on) controls.add(k);
       else controls.delete(k);
-      if (before !== pedal()) setTarget(Math.round(target) + (on ? pedal() : 0));
+      if (before !== pedal()) setTarget(Math.round(cruise.setting) + (on ? pedal() : 0));
       return true;
     },
     clearKeys() {
       controls.clear();
-      setTarget(Math.round(target));
+      if (!cruise.automatic) setTarget(Math.round(cruise.setting));
     },
     dispose() {
       events.forEach((e) => window.removeEventListener(e, show));
       slider.oninput = null;
+      auto.onclick = null;
       surface.hidden = true;
       show();
       surface.removeEventListener('webglcontextlost', onLost);
